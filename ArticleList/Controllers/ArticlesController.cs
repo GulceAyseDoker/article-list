@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text;
 using ArticleList.Dtos;
+using ArticleList.Exporters;
 using ArticleList.Models;
 using ArticleList.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -10,11 +12,15 @@ namespace ArticleList.Controllers;
 [Route("articles")]
 public class ArticlesController : ControllerBase
 {
-    private readonly ArticleService _service;
+    private const long MaxPdfSize = 20 * 1024 * 1024; // 20 MB
 
-    public ArticlesController(ArticleService service)
+    private readonly ArticleService _service;
+    private readonly IArticleExporter _exporter;
+
+    public ArticlesController(ArticleService service, IArticleExporter exporter)
     {
         _service = service;
+        _exporter = exporter;
     }
 
     [HttpGet]
@@ -129,5 +135,57 @@ public class ArticlesController : ControllerBase
             return NotFound();
         }
         return NoContent();
+    }
+
+    [HttpGet("{id}/bibtex")]
+    public async Task<IActionResult> GetBibTex(int id)
+    {
+        var article = await _service.GetByIdAsync(id);
+        if (article == null)
+        {
+            return NotFound();
+        }
+        return Content(_exporter.Export(article), "text/plain; charset=utf-8");
+    }
+
+    [HttpPost("{id}/pdf")]
+    public async Task<IActionResult> UploadPdf(int id, IFormFile file)
+    {
+        if (file.Length > MaxPdfSize)
+        {
+            return Problem("PDF en fazla 20 MB olabilir.", statusCode: 400);
+        }
+        if (!await IsPdfAsync(file))
+        {
+            return Problem("Dosya PDF değil.", statusCode: 400);
+        }
+
+        var saved = await _service.SavePdfAsync(id, file);
+        if (!saved)
+        {
+            return NotFound();
+        }
+        return NoContent();
+    }
+
+    [HttpGet("{id}/pdf")]
+    public async Task<IActionResult> DownloadPdf(int id)
+    {
+        var stream = await _service.OpenPdfAsync(id);
+        if (stream == null)
+        {
+            return NotFound();
+        }
+        // Cevap gönderilince stream'i ASP.NET Core kapatır.
+        return File(stream, "application/pdf", $"article{id}.pdf");
+    }
+
+    // Uzantı ve Content-Type kolayca değiştirilebilir. Bu yüzden dosyanın başına bakıyoruz: PDF'ler "%PDF-" ile başlar.
+    private static async Task<bool> IsPdfAsync(IFormFile file)
+    {
+        var header = new byte[5];
+        using var stream = file.OpenReadStream();
+        await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false);
+        return Encoding.ASCII.GetString(header) == "%PDF-";
     }
 }

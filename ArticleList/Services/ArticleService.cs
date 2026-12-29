@@ -9,6 +9,10 @@ public class ArticleService
 {
     // readonly ile sadece constructor içinde set edilebilir. readonly ile dbcontexti set ettik ve artık değiştirilemez.
     private readonly AppDbContext _db;
+
+    // articles.db gibi, uygulamanın çalıştığı klasörün içinde durur.
+    private const string PdfFolder = "pdfs";
+
     public ArticleService(AppDbContext db)
     {
         _db = db;
@@ -105,6 +109,7 @@ public class ArticleService
 
         _db.Articles.Remove(existing);
         await _db.SaveChangesAsync();
+        DeletePdfFile(existing.PdfPath);
         return true;
     }
 
@@ -182,5 +187,48 @@ public class ArticleService
         _db.Notes.Remove(note);
         await _db.SaveChangesAsync();
         return true;
+    }
+
+    public async Task<bool> SavePdfAsync(int articleId, IFormFile file)
+    {
+        var article = await _db.Articles.FindAsync(articleId);
+        if (article == null)
+        {
+            return false;
+        }
+
+        // Dosya adını biz üretiyoruz. Kullanıcının verdiği ad "../../x" gibi bir yol içerebilir.
+        Directory.CreateDirectory(PdfFolder);
+        var newPath = $"{PdfFolder}/{Guid.NewGuid()}.pdf";
+        using (var stream = File.Create(newPath))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        var oldPath = article.PdfPath;
+        article.PdfPath = newPath;
+        await _db.SaveChangesAsync();
+
+        // Eski PDF'i ancak yenisi kaydedildikten sonra siliyoruz.
+        DeletePdfFile(oldPath);
+        return true;
+    }
+
+    public async Task<Stream?> OpenPdfAsync(int articleId)
+    {
+        var article = await _db.Articles.FindAsync(articleId);
+        if (article == null || !File.Exists(article.PdfPath))
+        {
+            return null;
+        }
+        return File.OpenRead(article.PdfPath);
+    }
+
+    private static void DeletePdfFile(string? path)
+    {
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
     }
 }

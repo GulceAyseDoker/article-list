@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ArticleList.Data;
+using ArticleList.Exporters;
 using ArticleList.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,6 +18,9 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite("Data Source=articl
 
 //cereates a seperate instance of ArticleService for each request
 builder.Services.AddScoped<ArticleService>();
+
+// IArticleExporter isteyen sınıfa BibTexExporter verilir.
+builder.Services.AddScoped<IArticleExporter, BibTexExporter>();
 
 // Swagger şeması bu ayarı kullanır.
 builder.Services.ConfigureHttpJsonOptions(o =>
