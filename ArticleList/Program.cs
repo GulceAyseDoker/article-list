@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using ArticleList.Data;
+using ArticleList.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +13,12 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite("Data Source=articles.db"));
 
+//cereates a seperate instance of ArticleService for each request
+builder.Services.AddScoped<ArticleService>();
+
+builder.Services.ConfigureHttpJsonOptions(o =>
+    o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+    
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
