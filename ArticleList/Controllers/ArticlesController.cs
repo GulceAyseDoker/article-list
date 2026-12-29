@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+using ArticleList.Dtos;
 using ArticleList.Models;
 using ArticleList.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -16,39 +18,39 @@ public class ArticlesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<Article>>> GetAll()
+    public async Task<ActionResult<List<ArticleResponse>>> GetAll(string? tag, ReadingStatus? status, string? search)
     {
-        return await _service.GetAllAsync();
+        var articles = await _service.GetAllAsync(tag, status, search);
+        return articles.Select(ArticleResponse.FromArticle).ToList();
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<Article>> GetById(int id)
+    public async Task<ActionResult<ArticleResponse>> GetById(int id)
     {
         var article = await _service.GetByIdAsync(id);
         if (article == null)
         {
             return NotFound();
         }
-        return article;
+        return ArticleResponse.FromArticle(article);
     }
 
     [HttpPost]
-    public async Task<ActionResult<Article>> Create(Article article)
+    public async Task<ActionResult<ArticleResponse>> Create(ArticleRequest request)
     {
-        var created = await _service.CreateAsync(article);
-        return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
+        var created = await _service.CreateAsync(request);
+        return CreatedAtAction(nameof(GetById), new { id = created.Id }, ArticleResponse.FromArticle(created));
     }
 
-    // Update ve Delete → sende
     [HttpPut("{id}")]
-    public async Task<ActionResult<Article>> Update(int id, Article article)
+    public async Task<ActionResult<ArticleResponse>> Update(int id, ArticleRequest request)
     {
-        var updated = await _service.UpdateAsync(id, article);
+        var updated = await _service.UpdateAsync(id, request);
         if (updated == null)
         {
             return NotFound();
         }
-        return updated;
+        return ArticleResponse.FromArticle(updated);
     }
 
     [HttpDelete("{id}")]
@@ -62,19 +64,70 @@ public class ArticlesController : ControllerBase
         return NoContent();
     }
 
+    // status nullable: gönderilmezse null olur ve [Required] 400 döndürür.
     [HttpPut("{id}/status")]
-    public async Task<IActionResult> UpdateStatus(int id, ReadingStatus status)
+    public async Task<IActionResult> UpdateStatus(int id, [Required] ReadingStatus? status)
     {
-        var article = await _service.GetByIdAsync(id);
+        var updated = await _service.UpdateStatusAsync(id, status!.Value);
+        if (!updated)
+        {
+            return NotFound();
+        }
+        return NoContent();
+    }
+
+    [HttpPost("{id}/tags")]
+    public async Task<ActionResult<ArticleResponse>> AddTag(int id, TagRequest request)
+    {
+        var article = await _service.AddTagAsync(id, request.Name);
         if (article == null)
         {
             return NotFound();
         }
+        return ArticleResponse.FromArticle(article);
+    }
 
-        article.Status = status;
-        await _service.UpdateAsync(id, article);
+    [HttpDelete("{id}/tags/{tagId}")]
+    public async Task<IActionResult> RemoveTag(int id, int tagId)
+    {
+        var removed = await _service.RemoveTagAsync(id, tagId);
+        if (!removed)
+        {
+            return NotFound();
+        }
         return NoContent();
     }
 
-    
+    [HttpGet("{id}/notes")]
+    public async Task<ActionResult<List<NoteResponse>>> GetNotes(int id)
+    {
+        var notes = await _service.GetNotesAsync(id);
+        if (notes == null)
+        {
+            return NotFound();
+        }
+        return notes.Select(NoteResponse.FromNote).ToList();
+    }
+
+    [HttpPost("{id}/notes")]
+    public async Task<ActionResult<NoteResponse>> AddNote(int id, NoteRequest request)
+    {
+        var note = await _service.AddNoteAsync(id, request.Text);
+        if (note == null)
+        {
+            return NotFound();
+        }
+        return CreatedAtAction(nameof(GetNotes), new { id }, NoteResponse.FromNote(note));
+    }
+
+    [HttpDelete("{id}/notes/{noteId}")]
+    public async Task<IActionResult> DeleteNote(int id, int noteId)
+    {
+        var deleted = await _service.DeleteNoteAsync(id, noteId);
+        if (!deleted)
+        {
+            return NotFound();
+        }
+        return NoContent();
+    }
 }

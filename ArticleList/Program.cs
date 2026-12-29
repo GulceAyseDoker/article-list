@@ -7,7 +7,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+// Controller'lar: sayı alanlarına "2017" gibi metin gelirse 400 döner.
+builder.Services.AddControllers().AddJsonOptions(o =>
+    o.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -16,6 +18,7 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite("Data Source=articl
 //cereates a seperate instance of ArticleService for each request
 builder.Services.AddScoped<ArticleService>();
 
+// Swagger şeması bu ayarı kullanır.
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
     
