@@ -1,6 +1,6 @@
 # ArticleList
 
-C# ve ASP.NET Core öğrenmek için geliştirdim, okuduğum makaleleri takip edebileceğim küçük bir web API.
+C# ve ASP.NET Core öğrenmek için geliştirdiğim, okuduğum makaleleri takip edebileceğim küçük bir web API.
 
 - Makale ekleme, güncelleme, silme ve okunma durumu (`ToRead`, `Reading`, `Finished`)
 - Etiket ve not ekleme
