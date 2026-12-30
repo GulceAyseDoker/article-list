@@ -13,7 +13,7 @@ public class BibTexExporter : IArticleExporter
         AddField(fields, "title", Escape(article.Title));
         AddField(fields, "author", Escape(article.Author));
 
-        // Yıl gönderilmediyse 0 olur, bu durumda yazmıyoruz.
+        // Yıl gönderilmediyse 0 olur bu durumda yazmıyor
         if (article.Year > 0)
         {
             AddField(fields, "year", article.Year.ToString());

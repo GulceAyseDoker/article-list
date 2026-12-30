@@ -7,7 +7,6 @@ namespace ArticleList.Services;
 
 public class ArticleService
 {
-    // readonly ile sadece constructor içinde set edilebilir. readonly ile dbcontexti set ettik ve artık değiştirilemez.
     private readonly AppDbContext _db;
 
     // articles.db gibi, uygulamanın çalıştığı klasörün içinde durur.

@@ -9,18 +9,17 @@ public class AppDbContext : DbContext
     {
     }
 
-//: DbContext inheritance, db ile konuşan hazır kod EF coredan geliyor.
     public DbSet<Article> Articles { get; set; }
     public DbSet<Tag> Tags { get; set; }
     public DbSet<Note> Notes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // NOCASE: "NLP" ve "nlp" aynı sayılır. Unique index aynı ismin ikinci kez eklenmesini engeller.
+        // NOCASE: "NLP" ve "nlp" aynı sayılır. Unique index aynı ismin ikinci kez eklenmesini engeller
         modelBuilder.Entity<Tag>().Property(t => t.Name).UseCollation("NOCASE");
         modelBuilder.Entity<Tag>().HasIndex(t => t.Name).IsUnique();
 
-        // Makale silinince notları da silinir.
+        // Makale silinince notları da silinir
         modelBuilder.Entity<Article>()
             .HasMany(a => a.Notes)
             .WithOne()

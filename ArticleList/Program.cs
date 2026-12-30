@@ -16,7 +16,6 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite("Data Source=articles.db"));
 
-//cereates a seperate instance of ArticleService for each request
 builder.Services.AddScoped<ArticleService>();
 
 // IArticleExporter isteyen sınıfa BibTexExporter verilir.
